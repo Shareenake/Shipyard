@@ -1,0 +1,12 @@
+# Runtime dependencies are declared in pyproject.toml.
+
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy
+aiosqlite
+python-dotenv
+httpx
+pytest
+pytest-asyncio

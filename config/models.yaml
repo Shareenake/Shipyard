@@ -1,0 +1,35 @@
+# Configure one model per agent role.
+
+# Shipyard - LLM Model Configuration
+
+models:
+  supervisor:
+    description: "Coordinates agents and combines their results"
+    provider: google
+    model: gemini-2.5-flash
+    temperature: 0
+
+  ci_triage:
+    description: "Analyzes CI failures and summarizes build logs"
+    provider: groq
+    model: llama-3.3-70b-versatile
+    temperature: 0
+
+  pr_review:
+    description: "Reviews pull requests and identifies code risks"
+    provider: google
+    model: gemini-2.5-flash
+    temperature: 0
+
+  security_review:
+    description: "Assists with security analysis and vulnerability explanations"
+    provider: groq
+    model: llama-3.3-70b-versatile
+    temperature: 0
+
+# Default model settings
+defaults:
+  max_retries: 2
+  timeout_seconds: 60
+  max_tokens: 4096
+  streaming: false
