@@ -1,0 +1,1 @@
+# Define structured GitHub event models
