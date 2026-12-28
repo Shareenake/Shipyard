@@ -1,3 +1,5 @@
+# Verify GitHub webhook signatures
+
 """Check that a webhook really came from GitHub."""
 import hashlib
 import hmac

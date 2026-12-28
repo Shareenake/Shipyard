@@ -3,7 +3,7 @@ import typer
 import uvicorn
 from rich.console import Console
 
-from shipyard.config.model_loader import load_models_config
+from shipyard.config.models_loader import load_models_config
 from shipyard.settings import get_settings
 
 

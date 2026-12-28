@@ -47,7 +47,7 @@ def create_app() -> FastAPI:
         return {
             "status": "healthy",
             "application": settings.app_name,
-            "environment": settings.app_env,
+            "environment": settings.environment,
         }
 
     return application

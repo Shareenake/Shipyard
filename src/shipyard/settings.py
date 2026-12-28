@@ -10,6 +10,12 @@ class Settings:
     github_webhook_secret: str = ""
     event_storage_path: str = "events/recorded"
     audit_database_path: str = "audit.db"
+    debug: bool = True
+    github_app_id: str = ""
+    github_private_key_path: str = ""
+    github_installation_id: str = ""
+    github_client_id: str = ""
+    github_private_key_path: str = ".secrets/shipyard-private-key.pem"
 
     def __init__(self) -> None:
         values = {
@@ -19,6 +25,11 @@ class Settings:
             "github_webhook_secret": self.github_webhook_secret,
             "event_storage_path": self.event_storage_path,
             "audit_database_path": self.audit_database_path,
+            "github_app_id": self.github_app_id,
+            "github_private_key_path": self.github_private_key_path,
+            "github_installation_id": self.github_installation_id,
+            "github_client_id": self.github_client_id,
+            "github_private_key_path": self.github_private_key_path,
         }
 
         try:
@@ -40,3 +51,6 @@ class Settings:
 
 
 settings = Settings()
+
+def get_settings() -> Settings:
+    return settings
