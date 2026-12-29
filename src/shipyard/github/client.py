@@ -1,115 +1,53 @@
-# Communicate with GitHub REST APIs
+"""Compatibility wrappers for read-only GitHub REST API calls.
+
+Prefer using `GitHubReadClient` directly for new code. Write operations live
+exclusively in `shipyard.github.write_client.GitHubWriteClient`, imported only
+by `shipyard.actions.executor`.
+"""
+
+from typing import Any
+
+from shipyard.github.auth import (
+    GITHUB_API_URL,
+    create_installation_token,
+    get_app_info,
+    list_app_installations,
+)
+from shipyard.github.read_client import GitHubReadClient
+
+__all__ = [
+    "GITHUB_API_URL",
+    "GitHubReadClient",
+    "create_installation_token",
+    "find_prs_by_commit_sha",
+    "get_app_info",
+    "get_job_logs",
+    "get_pull_request",
+    "get_pull_request_diff",
+    "get_repository",
+    "list_app_installations",
+    "list_pull_request_files",
+    "list_pull_requests",
+    "list_workflow_jobs",
+    "list_workflow_runs",
+]
 
 
-"""GitHub REST API client."""
-
-import httpx
-
-GITHUB_API_URL = "https://api.github.com"
+def get_repository(access_token: str, owner: str, repo: str) -> dict[str, Any]:
+    """Retrieve repository information from GitHub."""
+    return GitHubReadClient(access_token=access_token).get_repository(owner, repo)
 
 
-def get_app_info(jwt_token: str) -> dict:
-    """Verify GitHub App authentication."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {jwt_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/app",
-        headers=headers,
-        timeout=20,
-    )
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"GitHub App verification failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
-
-
-def list_app_installations(jwt_token: str) -> list[dict]:
-    """Retrieve installations associated with this GitHub App."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {jwt_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/app/installations",
-        headers=headers,
-        timeout=20,
-    )
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Installation lookup failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
-
-
-def create_installation_token(
-    jwt_token: str,
-    installation_id: int,
-) -> dict:
-    """Generate an installation access token."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {jwt_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.post(
-        f"{GITHUB_API_URL}/app/installations/"
-        f"{installation_id}/access_tokens",
-        headers=headers,
-        timeout=20,
-    )
-
-    if response.status_code != 201:
-        raise RuntimeError(
-            f"Installation token generation failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
-
-
-def get_repository(
+def get_pull_request(
     access_token: str,
     owner: str,
     repo: str,
-) -> dict:
-    """Retrieve repository information from GitHub."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {access_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/repos/{owner}/{repo}",
-        headers=headers,
-        timeout=20,
+    pull_number: int,
+) -> dict[str, Any]:
+    """Retrieve a single pull request from GitHub."""
+    return GitHubReadClient(access_token=access_token).get_pull_request(
+        owner, repo, pull_number
     )
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Repository lookup failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
 
 
 def list_pull_requests(
@@ -117,36 +55,11 @@ def list_pull_requests(
     owner: str,
     repo: str,
     state: str = "open",
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Retrieve pull requests from a GitHub repository."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {access_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    params = {
-        "state": state,
-        "per_page": 100,
-        "sort": "updated",
-        "direction": "desc",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/repos/{owner}/{repo}/pulls",
-        headers=headers,
-        params=params,
-        timeout=20,
+    return GitHubReadClient(access_token=access_token).list_pull_requests(
+        owner, repo, state=state
     )
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Pull request lookup failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
 
 
 def list_pull_request_files(
@@ -154,30 +67,11 @@ def list_pull_request_files(
     owner: str,
     repo: str,
     pull_number: int,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Retrieve files changed in a pull request."""
-
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {access_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/repos/{owner}/{repo}/pulls/"
-        f"{pull_number}/files",
-        headers=headers,
-        params={"per_page": 100},
-        timeout=20,
+    return GitHubReadClient(access_token=access_token).list_pull_request_files(
+        owner, repo, pull_number
     )
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Pull request files lookup failed: "
-            f"{response.status_code} - {response.text}"
-        )
-
-    return response.json()
 
 
 def get_pull_request_diff(
@@ -187,24 +81,60 @@ def get_pull_request_diff(
     pull_number: int,
 ) -> str:
     """Retrieve the unified diff for a pull request."""
-
-    headers = {
-        "Accept": "application/vnd.github.diff",
-        "Authorization": f"Bearer {access_token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    response = httpx.get(
-        f"{GITHUB_API_URL}/repos/{owner}/{repo}/pulls/"
-        f"{pull_number}",
-        headers=headers,
-        timeout=30,
+    return GitHubReadClient(access_token=access_token).get_pull_request_diff(
+        owner, repo, pull_number
     )
 
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"Pull request diff lookup failed: "
-            f"{response.status_code} - {response.text}"
-        )
 
-    return response.text
+def find_prs_by_commit_sha(
+    access_token: str,
+    owner: str,
+    repo: str,
+    sha: str,
+) -> list[dict[str, Any]]:
+    """Find pull requests associated with a commit SHA."""
+    return GitHubReadClient(access_token=access_token).find_prs_by_commit_sha(
+        owner, repo, sha
+    )
+
+
+def list_workflow_runs(
+    access_token: str,
+    owner: str,
+    repo: str,
+    branch: str | None = None,
+    status: str | None = None,
+    per_page: int = 20,
+) -> list[dict[str, Any]]:
+    """Retrieve GitHub Actions workflow runs for a repository."""
+    return GitHubReadClient(access_token=access_token).list_workflow_runs(
+        owner,
+        repo,
+        branch=branch,
+        status=status,
+        per_page=per_page,
+    )
+
+
+def list_workflow_jobs(
+    access_token: str,
+    owner: str,
+    repo: str,
+    run_id: int,
+) -> list[dict[str, Any]]:
+    """Retrieve all jobs for a workflow run."""
+    return GitHubReadClient(access_token=access_token).list_workflow_jobs(
+        owner, repo, run_id
+    )
+
+
+def get_job_logs(
+    access_token: str,
+    owner: str,
+    repo: str,
+    job_id: int,
+) -> str:
+    """Download logs for a specific GitHub Actions job."""
+    return GitHubReadClient(access_token=access_token).get_job_logs(
+        owner, repo, job_id
+    )
