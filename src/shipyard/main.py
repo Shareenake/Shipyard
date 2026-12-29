@@ -1,54 +1,41 @@
 """Application entry point."""
 
+import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from shipyard.api.health import router as health_router
+from shipyard.api.webhooks import router as webhooks_router
 from shipyard.settings import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    """
-    Manage application startup and shutdown.
-
-    Later we will initialize:
-    - Database connections
-    - GitHub clients
-    - Agent services
-    """
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Manage application startup and shutdown."""
     settings = get_settings()
-
-    print(f"Starting {settings.app_name}...")
-
+    logger.info("Starting %s...", settings.app_name)
     yield
-
-    print(f"Shutting down {settings.app_name}...")
+    logger.info("Shutting down %s...", settings.app_name)
 
 
 def create_app() -> FastAPI:
-    """
-    Application factory.
-
-    Creates and configures the FastAPI application.
-    """
+    """Create and configure the FastAPI application."""
     settings = get_settings()
 
     application = FastAPI(
         title=settings.app_name,
         description="Multi-agent DevOps system for GitHub",
-        version="0.1.0",
+        version=settings.app_version,
         debug=settings.debug,
         lifespan=lifespan,
     )
 
-    @application.get("/health", tags=["Health"])
-    async def health_check():
-        return {
-            "status": "healthy",
-            "application": settings.app_name,
-            "environment": settings.environment,
-        }
+    application.include_router(health_router)
+    application.include_router(webhooks_router)
 
     return application
 

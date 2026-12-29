@@ -1,56 +1,40 @@
 """Application settings."""
 
-import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings:
+class Settings(BaseSettings):
+    """Typed configuration loaded from environment variables and `.env`."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
     app_name: str = "Shipyard"
-    app_version: str = "1.0.0"
+    app_version: str = "0.1.0"
     environment: str = "development"
-    github_webhook_secret: str = ""
+    debug: bool = False
+    dry_run: bool = False
+
     event_storage_path: str = "events/recorded"
     audit_database_path: str = "audit.db"
-    debug: bool = True
+
     github_app_id: str = ""
-    github_private_key_path: str = ""
-    github_installation_id: str = ""
     github_client_id: str = ""
+    github_installation_id: str = ""
     github_private_key_path: str = ".secrets/shipyard-private-key.pem"
-
-    def __init__(self) -> None:
-        values = {
-            "app_name": self.app_name,
-            "app_version": self.app_version,
-            "environment": self.environment,
-            "github_webhook_secret": self.github_webhook_secret,
-            "event_storage_path": self.event_storage_path,
-            "audit_database_path": self.audit_database_path,
-            "github_app_id": self.github_app_id,
-            "github_private_key_path": self.github_private_key_path,
-            "github_installation_id": self.github_installation_id,
-            "github_client_id": self.github_client_id,
-            "github_private_key_path": self.github_private_key_path,
-        }
-
-        try:
-            with open(".env", encoding="utf-8") as env_file:
-                for line in env_file:
-                    line = line.strip()
-                    if not line or line.startswith("#"):
-                        continue
-                    key, separator, value = line.partition("=")
-                    if separator:
-                        key = key.strip().removeprefix("export ").lower()
-                        if key in values:
-                            values[key] = value.strip().strip("\"'")
-        except FileNotFoundError:
-            pass
-
-        for key, default in values.items():
-            setattr(self, key, os.environ.get(key.upper(), default))
+    github_webhook_secret: str = ""
+    github_bot_login: str = ""
+    github_repo_owner: str = ""
+    github_repo_name: str = ""
 
 
 settings = Settings()
 
+
 def get_settings() -> Settings:
+    """Return the active application settings instance."""
     return settings
